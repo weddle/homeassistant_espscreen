@@ -64,8 +64,8 @@ class ScreenView:
         self.settings(screen)
         self.delivery(screen)
         self.firmware(screen)
-        self.shape(screen, self.manager.record_grid(screen['id'], record))
         self.hardware(screen)
+        self.shape(screen, self.manager.record_grid(screen['id'], record))
         self.tiles(screen)
         self.events(screen)
         self.limits(screen)
@@ -190,7 +190,7 @@ class ScreenView:
         # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
         # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
         # separate question the editor asks by version, so an older screen still learns what an update brings.
-        screen['pictures'] = bool(picture_question.board_boxes(board_of(screen)))
+        screen['pictures'] = bool(picture_question.boxes(screen))
         # Its SD card (docs/STORAGE.md): None where the editor has no Storage tab.
         screen['storage'] = self.manager.storage_view(screen)
 

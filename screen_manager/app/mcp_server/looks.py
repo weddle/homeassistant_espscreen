@@ -60,7 +60,7 @@ class Looks:
         self.ha, self.manager, self.grid = home.ha, manager, home.grid(screen)
         self.features = getattr(manager.page_senders.get(inbox), 'features', None)
         self.version = manager.firmware_version(inbox, screen)
-        self.pictures = bool(picture_question.board_boxes(core.board_of(screen)))
+        self.pictures = bool(picture_question.boxes(screen))
         self.live = 0 if core.is_paper(screen) else manager.live_tiles_of(inbox)
         self.groups = {fact['id'] for fact in home.facts()['entities'] if fact.get('members')}
         self.can, self.blank, self.asks = {}, {}, True

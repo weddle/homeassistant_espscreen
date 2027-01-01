@@ -29,6 +29,20 @@ OLD_GUITION = {'board': 'guition', 'firmware': '0.2.77', 'name': 'Hall'}  # 24-b
 P4 = {'board': 'jc8012p4a1', 'firmware': '0.52.0', 'name': 'Wall'}       # 1280 x 800 glass, streams
 
 
+class UnlistedDisplay(unittest.TestCase):
+    def test_needs_both_features_and_geometry(self):
+        screen = dict(firmware='0.88.0', board='unknown', features='pictures', shape=dict(width=1280, height=800))
+        self.assertTrue(pq.draws_pictures(screen))
+        self.assertEqual(pq.boxes(screen), {'full': (1280, 800), 'thumb': (320, 180)})
+        self.assertLessEqual(pq.box(screen, 'full')[0], pq.MAX_SIDE)
+        for changed in [dict(features='none'), dict(features='own_pictures'), dict(board='cyd'),
+                        dict(shape=None), dict(shape={}), dict(shape=dict(width=True, height=240)),
+                        dict(shape=dict(width=2049, height=480)), dict(shape=dict(width=960, height=0))]:
+            self.assertFalse(pq.draws_pictures({**screen, **changed}), changed)
+        self.assertFalse(pq.draws_pictures(dict(screen, firmware='0.2.55')))
+        self.assertEqual(pq.boxes(dict(GUITION, features='none')), pq.boxes(GUITION))
+
+
 def png(size=(64, 48), colour=(200, 30, 90)):
     from PIL import Image
     out = io.BytesIO()

@@ -11,7 +11,7 @@ import picture_question
 import page_delivery
 import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
-from core import sections_drawn, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
+from core import sections_drawn, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
 from page_layout import (FORMAT as PAGE_FORMAT, SECTION_SUMMARY_BYTES, GridAdaptationRequired, LayoutError, bar_items, compile_tiles, sections_of,
                          grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document, without_sections)
@@ -169,7 +169,7 @@ class Saving:
 
     def check_pictures(self):
         """A camera and a map (app 0.4.33) are pictures: not on a board without room for them."""
-        if picture_question.board_boxes(board_of(self.screen)):
+        if picture_question.boxes(self.screen):
             return
         if any(tile['entity'].split('.')[0] in CAMERA_DOMAINS for tile in self.flat['tiles']):
             raise LayoutError(t('addon.errors.layout.camera_unsupported'))

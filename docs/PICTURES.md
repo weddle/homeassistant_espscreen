@@ -13,6 +13,12 @@ docs/CAMERA.md says what a person sees of cameras on a screen; docs/PLUGINS.md w
 This file is the design every one of them follows; docs/PICTURE_ARCHITECTURE.md is the map of the code under it: the
 layers it is built in, what each may know, and where a change of each kind goes.
 
+A display outside the board catalogue can declare `pictures` in its Screen features sensor and report its
+canvas in Screen layout. Both dimensions must be positive and at most 2048 pixels. The usual byte and side
+limits still apply. The thumbnail fits within 320 × 180. This grants neither streaming nor a firmware build
+profile. Catalogue boards keep their own picture sizes.
+
+
 ## The words
 
 - **Place**: where a picture lands. A rectangle of an owner on the glass: a tile's card, the icon's circle, the full

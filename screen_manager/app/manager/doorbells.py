@@ -7,7 +7,7 @@ import time
 import calls
 import doorbell
 import picture_question
-from core import alert_screen_choice, alert_screen_names, board_of, BROADCAST_DISMISS, BROADCAST_SHOW, has_module
+from core import alert_screen_choice, alert_screen_names, BROADCAST_DISMISS, BROADCAST_SHOW, has_module
 
 LOG = logging.getLogger('screen_manager')
 
@@ -26,7 +26,7 @@ class Doorbells:
             view = doorbell.FEATURE in (getattr(sender, 'features', None) or ())
         else:
             view = has_module(screen, 'doorbell') and self.live_camera(screen)
-        return 'view' if view else 'picture' if picture_question.board_boxes(board_of(screen)) else 'plain'
+        return 'view' if view else 'picture' if picture_question.boxes(screen) else 'plain'
 
     def doorbell_screens(self):
         """The screens a ring goes to: online, reachable, and their hello said `doorbell` (module doorbell, a P4)."""

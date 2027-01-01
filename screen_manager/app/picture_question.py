@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 import json
 import re
 
-from core import SHAPES, board_of, screen_firmware, shape_of
+from core import SHAPES, board_of, features_of, screen_firmware, shape_of
 
 # The largest picture any screen gets, whatever its glass (app 0.4.13, GitHub #68): at most this many pixels either way
 # and this many bytes once the screen has decoded it to RGB565. The firmware caps the pictures it sizes itself with the
@@ -258,16 +258,26 @@ FEATURE = 'pictures'
 
 def draws_pictures(screen):
     """Whether a screen's board draws pictures and its firmware asks for them."""
-    return bool(screen) and bool(board_boxes(board_of(screen))) and (screen_firmware(screen) or (0, 0, 0)) >= MIN_FIRMWARE
+    return bool(screen) and bool(boxes(screen)) and (screen_firmware(screen) or (0, 0, 0)) >= MIN_FIRMWARE
 
 
 def boxes(screen):
-    """The pixel boxes for one screen's pictures (`full` the whole glass, `thumb` an alert's frame), or None when its
-    board draws none. A screen built standing up has the canvas of the other side (core.shape_of)."""
-    found = shape_of(screen).get('camera') if isinstance(screen, dict) else None
-    if not found:
-        return board_boxes(board_of(screen))
-    return {view: tuple(box) for view, box in found.items()}
+    """Use the board's camera sizes in the screen's orientation. An uncatalogued display can explicitly
+    report picture support and its canvas, without becoming a board the app builds firmware for."""
+    board = board_of(screen)
+    if board in SHAPES:
+        found = shape_of(screen).get('camera') or board_boxes(board)
+        return {view: tuple(size) for view, size in found.items()} if found else None
+    if FEATURE not in (features_of(screen) or ()):
+        return None
+    # Never infer picture support or sizes from the editor's fallback canvas.
+    shape = screen.get('shape')
+    if not isinstance(shape, dict):
+        return None
+    w, h = shape.get('width'), shape.get('height')
+    if not all(type(n) is int and 1 <= n <= LARGE_SIDE for n in (w, h)):
+        return None
+    return {'full': (w, h), 'thumb': (min(w, 320), min(h, 180))}
 
 
 def box(screen, view, cap=None):

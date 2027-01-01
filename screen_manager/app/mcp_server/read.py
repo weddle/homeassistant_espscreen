@@ -85,7 +85,7 @@ class Read:
 
     def limits(self, screen, draft):
         grid, places = draft.grid, draft.glass.can(draft.grid, len(draft.pages) > 1)
-        can = {'sections': self.home.sections(screen), 'console': f'up to {places["console"]} things' if places['console'] else False, 'sidebar': places['sidebar'], 'pictures': bool(picture_question.board_boxes(core.board_of(screen))), 'colour': not core.is_paper(screen),
+        can = {'sections': self.home.sections(screen), 'console': f'up to {places["console"]} things' if places['console'] else False, 'sidebar': places['sidebar'], 'pictures': bool(picture_question.boxes(screen)), 'colour': not core.is_paper(screen),
                'icons_beyond_the_set': bool((core.SHAPES.get(core.board_of(screen)) or {}).get('own_icons'))}
         out = {'columns': grid.columns, 'rows': grid.rows, 'most_pages': grid.pages, 'most_tiles': grid.max_tiles, 'most_bar_items': grid.bar_items,
                'sizes': core.sizes_of(grid), 'can_draw': can}

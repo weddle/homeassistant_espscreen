@@ -4,6 +4,7 @@ import time
 
 import build_cache
 import core
+import picture_question
 import plugin_defaults
 import plugin_manifest as pm
 from build_failures import build_reason
@@ -41,7 +42,7 @@ class Fitting:
         if {s['key'] for s in manifest['settings']} & set(core.SHAPES.get(core.board_of(screen), {}).get('catalog', {}).get('settings') or []):
             return 'built_in'
         # PSRAM: a board that draws camera pictures has it (features/camera.yaml is for PSRAM boards only).
-        if manifest['requires']['psram'] and not screen.get('pictures') and not core.SHAPES.get(core.board_of(screen), {}).get('camera'):
+        if manifest['requires']['psram'] and not screen.get('pictures') and not picture_question.boxes(screen):
             return 'psram'
         if self.blocked(entry):
             return 'blocked'
