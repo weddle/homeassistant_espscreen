@@ -94,6 +94,31 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         mine = [dirty for who, dirty, _ in self.got if who == KITCHEN]
         self.assertEqual(mine, [frozenset({ALARM, 'switch.fan'})])
 
+    async def test_ready_checks_a_live_session_once_and_recovers_a_lost_one_in_the_same_pass(self):
+        from manager.delivery import Delivery
+        screen = dict(id=HALL, online=True, status='Ready for tile configuration')
+        self.m.supports_ping = lambda *_: True
+        self.m.ping = Delivery.ping.__get__(self.m)
+        self.m.last[HALL] = self.m.pinged[HALL] = time.monotonic()
+        self.m.sent[HALL] = {'protocol': 2}
+        sent = []
+
+        async def reply(message):
+            sent.append(message['op'])
+            return dict(message, protocol=2, status='Synced', applied=len(sent) == 1)
+
+        sender = self.m.page_senders[HALL] = Sender(reply)
+        sender.session, sender.confirmed = '1' * 16, '2' * 16
+        saw = []
+
+        async def sync(*args):
+            saw.append((HALL in self.m.sent, bool(sender.confirmed)))
+        self.m.sync_one = sync
+        for status in (screen['status'], screen['status'], 'Synced', 'Loading tiles', screen['status']):
+            await self.m.screen_pass(dict(screen, status=status), None)
+        self.assertEqual(sent, ['ping', 'ping'])
+        self.assertEqual(saw, [(True, True)] * 4 + [(False, False)])
+
     async def test_an_alarm_goes_beside_the_rounds(self):
         # Home Assistant's event itself sends it, to each screen that has that alarm, with the loop asleep.
         sent = []

@@ -66,6 +66,7 @@ class Delivery:
         self.retry_at, self.retries, self.no_answers = {}, {}, set()
         # Each screen's running pass of the sync loop, and what changed meanwhile for its next (start_pass); None: all of it.
         self.passes, self.owed = {}, {}
+        self.ready_checked = set()  # one session check per Ready report, even when the sensor lags
         self.failed_rounds = {}  # inbox: rounds in a row that failed (breathe)
 
     def page_sender(self, inbox, screen):
@@ -491,6 +492,25 @@ class Delivery:
                 self.ha.changed.set()
         task.add_done_callback(over)
 
+    async def check_restart(self, inbox, status):
+        """A renderer can restart while its Home Assistant device stays online. Verify the lease once before
+        trusting the old layout. A delayed Ready from a working screen must never cause a resend loop."""
+        if status not in ('Ready for tile configuration', 'Klaar voor tegelconfiguratie'):
+            self.ready_checked.discard(inbox)
+            return
+        if inbox in self.ready_checked:
+            return
+        self.ready_checked.add(inbox)
+        sender = self.page_senders.get(inbox)
+        if (self.sent.get(inbox) or {}).get('protocol') != 2 or not sender or not sender.confirmed:
+            return
+        try:
+            await self.ping(inbox, None)
+        except page_delivery.DeliveryError:
+            # Sender.ping discarded the obsolete session. Handshake in this pass. Timeouts and transport
+            # failures still take the ordinary retry path in screen_pass.
+            self.sent.pop(inbox, None)
+
     async def screen_pass(self, screen, dirty):
         """Sends one screen what it lacks. True when the editor has something new to show of it."""
         changed = False
@@ -512,6 +532,8 @@ class Delivery:
                 return changed
             now = time.monotonic()
             pings = self.supports_ping(inbox, screen)
+            if pings:
+                await self.check_restart(inbox, screen['status'])
             # The screen says it lost the layout (restart, mismatched ping, a state that never came).
             if inbox in self.sent and screen['status'] in RESEND_STATES and now - self.last.get(inbox, 0) >= RESEND_GUARD_SECONDS:
                 self.sent.pop(inbox)

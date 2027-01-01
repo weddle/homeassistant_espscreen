@@ -616,6 +616,11 @@ The add-on checks the saved layout before installing new firmware. An external f
 
 ## A hello
 
+A screen can restart while its Home Assistant connection stays up. When its status returns to Ready, the app
+checks a confirmed protocol 2 session with one ping. A lost session gets a new hello in that pass, without waiting
+for the two-minute keepalive. A repeated Ready with a valid session costs no more pings. The test in
+`tests/test_screen_passes.py` covers both responses.
+
 The app opens every session with a hello, and the screen answers with a new lease (`page_protocol::Transfer::grant`).
 That happens each time the app starts: after an update, a restart or a rebuild. A hello alone costs the glass nothing.
 The layout the screen holds stays whole and its values stay trusted, because nothing has said otherwise: while the app
