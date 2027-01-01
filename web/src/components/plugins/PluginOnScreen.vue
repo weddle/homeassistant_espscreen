@@ -19,7 +19,7 @@ defineEmits<{ remove: [screens: Screen[]] }>();
 const status = computed(() => plugins.statusOn(props.plugin, props.screen));
 const installed = computed(() => plugins.installedOn(props.screen, props.plugin.id));
 const fit = computed(() => plugins.fits(props.plugin, props.screen));
-const attach = computed(() => plugins.needsAttach(props.screen));
+const attach = computed(() => plugins.needsAttach(props.screen, props.plugin));
 // What it needs, what comes along, and the plugins that need it: on this screen, what adding it brings along (the
 // add-on's plan), a feature to choose a plugin for, or why it cannot.
 const byId = (id: string) => plugins.index.find((p) => p.id === id);

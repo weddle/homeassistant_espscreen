@@ -21,6 +21,12 @@ sentence (`api_fits`; the plugins repository's check uses the same rule). A mino
 repository's check runs that file), "the plugin API is X.Y now" on this page, and the host probe's manifest. The
 component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the firmware is built.
 
+For an online screen built elsewhere, the editor checks the plugin list in its last hello. An exact ID and
+version match with the index skips the initial YAML attachment prompt for that release alone. The person
+still chooses the plugin and reviews its permissions. The test in `web/tests/plugin-updates.spec.ts`
+checks that an unmatched version, a link and another plugin still get the prompt.
+
+
 ## The pieces
 
 | Where | File | What |

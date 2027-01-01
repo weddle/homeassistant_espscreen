@@ -27,7 +27,9 @@ export type Plan = {
 export type Status = { kind: "installed" | "update" | "building" | "test" | "misfit" | "failed" | "missing" | "elsewhere" | ""; label: string };
 // A screen's changes set aside together, one build (the tray): the plugins to add and the ones to take off.
 export type TrayGroup = { screen: Screen; plugins: Plugin[]; removes: Plugin[] };
+type Running = Record<string, { id: string; version: string }[]>;
 type Payload = {
+  running?: Running;
   plugins: Plugin[]; installed: Record<string, Installed[]>; secrets: Record<string, Record<string, boolean>>;
   folders: { path: string; errors: Record<string, string> }; entities?: { id: string; name: string }[];
   entity_facts?: EntityFacts; devices?: Record<string, string>;
@@ -61,6 +63,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   const folders = ref<{ path: string; errors: Record<string, string> }>({ path: "", errors: {} });
   // The features each screen has (its board's and its plugins'), by inbox, and whether this app agreed once that a like
   // counts in a public number (plugin_likes.py).
+  const running = ref<Running>({});
   const features = ref<Record<string, string[]>>({});
   const likeConsent = ref(false);
   // What only the add-on knows about a plugin on a screen (its payload's `fit`): handed to fit() per screen.
@@ -125,6 +128,7 @@ export const usePluginsStore = defineStore("plugins", () => {
       devices.value = data.devices || {};
       received.value = true;
       features.value = data.features || {};
+      running.value = data.running || {};
       likeConsent.value = Boolean(data.likes?.consented);
       appFit.value = data.fit || {};
       plans.value = {};
@@ -267,9 +271,13 @@ export const usePluginsStore = defineStore("plugins", () => {
     const node = screen.node || screen.id;
     ((values.value[node] ||= {})[plugin.id] ||= {})[id] = value;
   }
-  // An own-YAML screen counts as attached once the person says the line is in its YAML (the app cannot build it, so it
-  // cannot check).
-  const needsAttach = (screen: Screen) => ownYaml(screen) && !attached.value[screen.node || screen.id];
+  // A matching hello lets the person set up that plugin without editing YAML first. It never marks the
+  // screen attached for other plugins, installs a record or supplies consent. A test build still needs its line.
+  function needsAttach(screen: Screen, plugin?: Plugin) {
+    if (!ownYaml(screen) || attached.value[screen.node || screen.id]) return false;
+    if (!screen.online || !plugin?.version || plugin.source !== "index") return true;
+    return !running.value[nodeOf(screen)]?.some((item) => item.id === plugin.id && item.version === plugin.version);
+  }
   function markAttached(screen: Screen) { attached.value[screen.node || screen.id] = true; }
   const copyAttach = (screen: Screen) => ui.copyText(attachLine(screen), undefined, "yaml");
   // The plugins file of a screen with its own YAML, as the add-on wrote it ("" until it has): the add-on pins each plugin to
@@ -668,7 +676,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (have) return t("editor.plugins.screen_version", { version: have.version });
     const result = fits(plugin, screen);
     if (!result.ok) return t(`editor.plugins.misfit_short.${result.reason}`);
-    if (needsAttach(screen)) return t("editor.plugins.attach.row");
+    if (needsAttach(screen, plugin)) return t("editor.plugins.attach.row");
     return screen.shape?.catalog ? boardTitle(screen.shape.catalog) : "";
   }
 

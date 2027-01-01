@@ -24,7 +24,7 @@ function reset() {
 }
 watch([() => props.plugin.id, () => screens.value.map((s) => s.id).join()], reset, { immediate: true });
 watch(() => screens.value.map((s) => `${s.id}:${plugins.installedOn(s, props.plugin.id)?.version || ""}:${planned(s)}`).join(), reset);
-const canTick = (screen: Screen) => !plugins.buildingOn(screen, props.plugin.id) && !plugins.needsAttach(screen) && (has(screen) || plugins.fits(props.plugin, screen).ok);
+const canTick = (screen: Screen) => !plugins.buildingOn(screen, props.plugin.id) && !plugins.needsAttach(screen, props.plugin) && (has(screen) || plugins.fits(props.plugin, screen).ok);
 const adding = computed(() => screens.value.filter((s) => wanted[s.id] && !planned(s)));
 const removing = computed(() => screens.value.filter((s) => !wanted[s.id] && planned(s)));
 // An update that asks for other rights waits for the person's yes, shown above the update keys.

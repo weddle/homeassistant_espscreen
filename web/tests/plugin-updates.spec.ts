@@ -46,6 +46,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it("skips attaching YAML only for the reported release and still needs a separate install and consent", async () => {
+  const screen = { ...hall, update: undefined } as unknown as Screen;
+  const bus = plugin("bus", "1.0.0");
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+    plugins: [bus], running: { [screen.id]: [{ id: "bus", version: "1.0.0" }] },
+  })));
+  await plugins.reloadPlugins();
+  expect(plugins.needsAttach(screen, bus)).toBe(false);
+  expect(plugins.needsAttach(screen, plugin("bus", "2.0.0"))).toBe(true);
+  expect(plugins.needsAttach(screen, plugin("bus", "1.0.0", { source: "link" }))).toBe(true);
+  expect(plugins.needsAttach(screen, plugin("other", "1.0.0"))).toBe(true);
+  expect(plugins.needsAttach({ ...screen, online: false }, bus)).toBe(true);
+  expect(plugins.installedOn(screen, bus.id)).toBeUndefined();
+  expect(plugins.consented[bus.id]).toBeFalsy();
+});
+
 describe("update all on this screen", () => {
   it("finds every plugin of the screen with an update, and no test", () => {
     expect(plugins.updatesOn(hall).map((p) => p.id)).toEqual(["bus", "waste"]);
